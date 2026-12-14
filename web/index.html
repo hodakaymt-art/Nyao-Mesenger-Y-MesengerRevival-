@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messenger for the Web</title>
+<link rel="stylesheet" type="text/css" href="/web/ym.css">
+</head>
+<body>
+
+<!-- ===== サインイン画面(仮): 「サインイン」を押すだけでログインする ===== -->
+<div id="login" style="display:none">
+  <div id="lgtop"><a href="#" id="lghelp" data-t="help">Help</a></div>
+  <div id="lgwrap">
+    <div id="lgleft">
+      <div id="lgtitle"><span id="lgbrand">Nyao!</span> MESSENGER</div>
+      <div id="lgsub" data-t="forweb">For the Web - BETA</div>
+      <div id="lgtag"><div data-t="tag1"></div><div data-t="tag2"></div></div>
+    </div>
+    <div id="card">
+      <div id="cardav"><img src="/web/noavatar.png" width="96" height="96" alt=""></div>
+      <p class="ct" data-t="cardtext"></p>
+      <button id="loginbtn" type="button" data-t="signin">Sign In</button>
+      <div><a href="#" id="invbtn" data-t="signin_inv">Sign In as Invisible</a></div>
+      <p class="ct nid" data-t="noid"></p>
+      <button id="signupbtn" type="button" class="grey" data-t="signup">Sign Up</button>
+      <p id="loginerr"></p>
+    </div>
+  </div>
+  <div id="lgfoot">
+    <a href="#" id="langen">English</a> &nbsp; <a href="#" id="langja">日本語</a>
+    <div data-t="copyright"></div>
+  </div>
+</div>
+
+<!-- ===== チャット画面 ===== -->
+<div id="app" style="display:none">
+  <div class="hd">
+    <div id="hdbrand"><span id="hdlogo">Nyao!</span> MESSENGER <small>BETA</small></div>
+    <div id="hdgreet"><span data-t="welcome"></span><span id="hdme"></span><span data-t="welcome_suffix"></span> &nbsp; <a href="#" id="logout" data-t="signout">Sign Out</a></div>
+    <div id="hdlinks">
+      <a href="#" id="soundbtn" title="Sound">&#9835;</a>
+      <a href="#" id="histbtn" data-t="history">History</a>
+      <a href="#" id="helpbtn" data-t="help">Help</a>
+    </div>
+  </div>
+
+  <div id="side" class="panel">
+    <div id="me">
+      <img id="meimg" width="48" height="48" alt="">
+      <div id="mename"></div>
+      <div id="mystwrap"><span id="mydot" class="dot on"></span><select id="mystatus"></select></div>
+    </div>
+    <input id="search" type="text" value="">
+    <div id="searchhint" data-t="find">Find contacts</div>
+    <div id="buddies"></div>
+    <div id="sidebtns">
+      <button type="button" id="addbtn"><span data-t="add">Add</span> &#9662;</button>
+      <button type="button" id="viewbtn"><span data-t="view">View</span> &#9662;</button>
+    </div>
+  </div>
+
+  <div id="main" class="panel">
+    <ul id="tabs"></ul>
+    <div id="chatarea">
+      <div id="empty" data-t="empty"></div>
+    </div>
+  </div>
+
+  <div id="menu" style="display:none"></div>
+  <div id="emopop" style="display:none"></div>
+</div>
+
+<div id="modalbg" style="display:none"><div id="modal"><div id="modalhd"><span id="modaltitle"></span><a href="#" id="modalx">&times;</a></div><div id="modalbody"></div></div></div>
+
+<script type="text/javascript" src="/web/ym.js"></script>
+</body>
+</html>
