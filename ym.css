@@ -1,109 +1,248 @@
-/* サインイン用の別ウィンドウ。ES5 のみ。
-   成功すると、開いたもとのウィンドウ(window.opener.ymLoginDone)へ結果を渡して閉じる。 */
-(function () {
-  var TXT = {
-    ja: {
-      help: "ヘルプ", h1: "メッセンジャー ウェブ版にログインしよう",
-      b1: "ブラウザからIM(ダウンロード不要)", b2: "職場のPCやネットカフェ、おばあちゃんのノートPCからでも友だちとつながれます",
-      b3: "プライバシーも安心 ― オンライン状態(ログインを隠す・取り込み中など)を自分で選べます",
-      signin_to: "メッセンジャーにサインイン", idlabel: "ID", eg: "(例: nyao_taro)", pwlabel: "パスワード",
-      keep: "サインインを維持する", keepsub: "サインアウトするまで、このブラウザではサインイン画面を表示しません。[共有のパソコンではチェックを外してください]",
-      signin: "サインイン", cant: "アカウントにアクセスできない", noid: "IDをお持ちでない場合", noid2: "登録は簡単です。", signup: "新規登録",
-      unofficial: "非公式のファンによる復活版です。Yahoo! Inc. とは関係ありません。自宅サーバー用のログインで、実在のサービスのパスワードは入力しないでください。",
-      e_badpw: "IDまたはパスワードが違います。", e_nopw: "パスワードを入力してください。", e_badid: "IDには英数字と _ . - が使えます(32文字まで)。",
-      e_notweb: "このIDは携帯アプリ用のアカウントです。ブラウザ用の別のIDでサインインしてください。", e_noacct: "このIDは登録されていません。",
-      e_net: "サーバーに接続できません。",
-      i_signup: "このサーバーでは、新しいIDとパスワードで初めてサインインすると、そのIDが作られます。",
-      i_cant: "パスワードを忘れた場合は、サーバーの管理者(あなた)が ym_data.json からそのIDを削除すると、作り直せます。",
-      i_help: "友だちの携帯アプリ(iOS / Android)とメッセージを送り合えます。パスワードは、このサーバーの中だけで使われます。"
-    },
-    en: {
-      help: "Help", h1: "Log in to enjoy Messenger for the Web",
-      b1: "IM through web browsers (no download)", b2: "Stay in touch from work PCs, Internet cafés, and Grandma's laptop",
-      b3: "Control your privacy - show an online status (invisible, busy, etc.) to everyone",
-      signin_to: "Sign in to Messenger", idlabel: "ID", eg: "(e.g. nyao_taro)", pwlabel: "Password",
-      keep: "Keep me signed in", keepsub: "until I sign out on this browser. [Uncheck if on a shared computer]",
-      signin: "Sign In", cant: "I can't access my account", noid: "Don't have an ID?", noid2: "Signing up is easy.", signup: "Sign Up",
-      unofficial: "Unofficial fan revival. Not affiliated with Yahoo! Inc. This is a login for your own home server - never enter the password of a real online service.",
-      e_badpw: "The ID or password is incorrect.", e_nopw: "Please enter your password.", e_badid: "IDs may use letters, digits and _ . - (up to 32 characters).",
-      e_notweb: "This ID belongs to a mobile app account. Sign in with a different, browser-only ID.", e_noacct: "This ID is not registered.",
-      e_net: "Cannot reach the server.",
-      i_signup: "On this server, the ID is created the first time you sign in with a new ID and password.",
-      i_cant: "If you forgot the password, the server owner (you) can delete that ID from ym_data.json and create it again.",
-      i_help: "You can exchange messages with friends on the mobile apps (iOS / Android). Passwords are only used inside this server."
-    }
-  };
-  var lang = "ja";
-  function $(id) { return document.getElementById(id); }
-  function store(k, v) { try { if (v === undefined) return window.localStorage.getItem(k); window.localStorage.setItem(k, v); } catch (e) {} return null; }
-  function T(k) { var d = TXT[lang]; return d.hasOwnProperty(k) ? d[k] : TXT.en[k]; }
-  function setText(e, t) { while (e.firstChild) e.removeChild(e.firstChild); e.appendChild(document.createTextNode(t)); }
-  function stop(e) { e = e || window.event; if (e.preventDefault) e.preventDefault(); e.returnValue = false; return false; }
-  function param(n) { var m = new RegExp("[?&]" + n + "=([^&]*)").exec(location.search); return m ? decodeURIComponent(m[1]) : ""; }
+/* Messenger for the Web (fan revival)
+   2010年頃のウェブ版メッセンジャーを参考にした配色。古いブラウザでも崩れにくいよう、
+   float と絶対配置だけでレイアウトしています。 */
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+body { font: 12px/1.45 Arial, "Hiragino Kaku Gothic Pro", "MS PGothic", Meiryo, Osaka, sans-serif; color: #222;
+       background: #9390bd; background: -webkit-gradient(linear, 0 0, 0 100%, from(#7a77a6), to(#a9a6d1));
+       background: linear-gradient(#7a77a6, #a9a6d1); }
+a { color: #1c3fd0; }
+button, select, input, textarea { font-family: inherit; font-size: 12px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 5px; border: 1px solid #9a9a9a; background: #f2f2f2;
+       vertical-align: -1px; margin-right: 6px; }
+.dot.on { background: #f2a516; border-color: #cf8a00; }
+.dot.busy { background: #de4a3c; border-color: #b0281c; }
+.dot.away { background: #f0d23a; border-color: #c4a910; }
 
-  function apply() {
-    var all = document.getElementsByTagName("*");
-    for (var i = 0; i < all.length; i++) { var k = all[i].getAttribute && all[i].getAttribute("data-t"); if (k) setText(all[i], T(k)); }
-    document.documentElement.lang = lang;
-    document.title = T("signin_to");
-  }
-  function setLang(l) { lang = l; store("ymweb_lang", l); apply(); }
-  function note(t, isErr) { var e = $(isErr ? "lperr" : "lpnote"); $("lperr").innerHTML = ""; $("lpnote").innerHTML = ""; setText(e, t); }
+/* ================= サインイン画面 ================= */
+#login { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: auto; }
+#lgtop { position: absolute; right: 24px; top: 14px; font-size: 11px; }
+#lgtop a { color: #fff; }
+#lgwrap { width: 680px; margin: 0 auto; padding-top: 12%; overflow: hidden; }
+#lgleft { float: left; width: 360px; padding-top: 10px; color: #fff; }
+#lgtitle { font: bold 34px Arial, sans-serif; letter-spacing: 2px; color: #f4f3fa; white-space: nowrap; }
+#lgbrand { font-weight: bold; }
+#lgsub { margin: 2px 0 0 2px; font-size: 15px; letter-spacing: 1px; color: #e3e1f2; }
+#lgtag { margin-top: 74px; font: bold 13px Arial, sans-serif; letter-spacing: 1px; color: #e9e7f6; text-transform: uppercase; line-height: 1.7; }
+#lgtag div + div { font-size: 11px; font-weight: normal; }
+#card { float: right; width: 236px; padding: 22px 16px 18px; text-align: center; background: #e4e6df;
+        border: 1px solid #d3d5ce; border-radius: 4px; -webkit-box-shadow: 0 1px 6px rgba(40,30,90,.45); box-shadow: 0 1px 6px rgba(40,30,90,.45); }
+#cardav { margin-bottom: 14px; }
+#cardav img { display: block; margin: 0 auto; }
+#card p.ct { margin: 0 0 9px; font-size: 12px; line-height: 1.5; color: #222; }
+#card p.nid { margin-top: 14px; }
+#card button { display: inline-block; padding: 4px 20px; cursor: pointer; font-size: 12px; color: #222;
+               border: 1px solid #a9b27a; border-radius: 3px; background: #d6e394;
+               background: -webkit-gradient(linear, 0 0, 0 100%, from(#e9f1b8), to(#c6d778)); background: linear-gradient(#e9f1b8, #c6d778); }
+#card button:hover { background: #e4eeaa; }
+#card button.grey { border-color: #a5a5a5; background: #d7d7d7; background: linear-gradient(#ececec, #c9c9c9); }
+#card button:disabled { opacity: .6; cursor: default; }
+#invbtn { display: inline-block; margin: 6px 0 0; font-size: 11px; }
+#loginwho { margin: 12px 0 0; color: #777; font-size: 11px; }
+#loginerr { margin: 4px 0 0; color: #c00; min-height: 14px; font-size: 11px; }
+#lgfoot { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 11px; color: #f1f0f8; }
+#lgfoot a { color: #fff; }
+#lgfoot div { margin-top: 4px; color: #e3e1f2; }
+@media (max-width: 720px) {
+  #lgwrap { width: auto; padding: 56px 16px 0; }
+  #lgleft, #card { float: none; width: auto; }
+  #lgleft { padding-bottom: 20px; } #lgtag { margin-top: 20px; } #lgtitle { font-size: 26px; }
+  #card { max-width: 260px; margin: 0 auto 60px; }
+}
 
-  function xhr(method, url, data, cb) {
-    var x = window.XMLHttpRequest ? new XMLHttpRequest() : new ActiveXObject("Microsoft.XMLHTTP");
-    url += (url.indexOf("?") < 0 ? "?" : "&") + "_=" + new Date().getTime();
-    x.open(method, url, true);
-    if (data !== null) x.setRequestHeader("Content-Type", "application/json");
-    x.onreadystatechange = function () {
-      if (x.readyState !== 4) return;
-      var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
-      cb(x.status, j);
-    };
-    try { x.send(data === null ? null : JSON.stringify(data)); } catch (e) { cb(0, null); }
-  }
+/* ================= ヘッダー(チャット画面) ================= */
+.hd { position: absolute; left: 0; right: 0; top: 0; height: 62px; color: #fff; }
+#hdbrand { position: absolute; left: 16px; top: 8px; font: bold 17px Arial, sans-serif; letter-spacing: 1px; color: #f4f3fa; }
+#hdbrand small { font-size: 8px; letter-spacing: 0; vertical-align: 7px; margin-left: 2px; }
+#hdgreet { position: absolute; left: 16px; top: 36px; font-size: 11px; color: #ece9f8; }
+#hdgreet a, #hdlinks a { color: #ece9f8; text-decoration: none; }
+#hdgreet a:hover, #hdlinks a:hover { text-decoration: underline; }
+#hdlinks { position: absolute; right: 16px; top: 36px; font-size: 11px; }
+#hdlinks a { margin-left: 16px; }
+#soundbtn { font-size: 14px; }
+#soundbtn.off { opacity: .4; }
 
-  function done(j) {
-    var inv = param("inv") === "1";
-    j.invisible = inv;
-    try {
-      if (window.opener && !window.opener.closed && window.opener.ymLoginDone) {
-        window.opener.ymLoginDone(j, inv); window.close(); return;
-      }
-    } catch (e) {}
-    try { window.sessionStorage.setItem("ymweb_pending", JSON.stringify(j)); } catch (e2) {}   // 別ウィンドウにできなかったとき
-    location.href = "/";
-  }
+/* ================= パネル ================= */
+#app { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.panel { position: absolute; top: 62px; bottom: 14px; background: #ececec; border: 1px solid #aaa6cf;
+         -webkit-box-shadow: 0 0 0 4px #bdb9de; box-shadow: 0 0 0 4px #bdb9de; }
+#side { left: 16px; width: 236px; }
+#main { left: 270px; right: 16px; }
 
-  function submit() {
-    var id = $("uid").value.replace(/^\s+|\s+$/g, ""), pw = $("pw").value;
-    if (!pw) { note(T("e_nopw"), true); $("pw").focus(); return; }
-    $("go").disabled = true; note("", true);
-    xhr("POST", "/web/api/login", { id: id, password: pw, remember: $("keep").checked }, function (st, j) {
-      $("go").disabled = false;
-      if (st === 200 && j && j.sid) { done(j); return; }
-      if (st === 0) { note(T("e_net"), true); return; }
-      note(T("e_" + ((j && j.code) || "badpw")), true);
-      $("pw").value = ""; $("pw").focus();
-    });
-  }
+/* ---- 左: 自分 + 友だち ---- */
+#me { position: absolute; left: 0; right: 0; top: 0; height: 62px; }
+#meimg { position: absolute; left: 0; top: 0; background: #b4b4b4; }
+#mename { position: absolute; left: 56px; top: 4px; right: 6px; font-size: 11px; color: #555; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#mystwrap { position: absolute; left: 56px; top: 24px; width: 168px; height: 24px; border: 1px solid #b3b3b3; background: #f7f7f7; }
+#mydot { position: absolute; left: 7px; top: 7px; margin: 0; }
+#mystatus { position: absolute; left: 22px; top: 2px; width: 142px; height: 20px; border: 0; background: transparent; color: #234; }
+#search { position: absolute; left: 6px; top: 68px; width: 212px; padding: 4px 5px; border: 1px solid #c2c2c2; background: transparent; z-index: 2; }
+#searchhint { position: absolute; left: 12px; top: 73px; color: #999; z-index: 1; font-size: 11px; }
+#buddies { position: absolute; left: 6px; right: 6px; top: 100px; bottom: 36px; overflow: auto; border: 1px solid #cfcfcf; background: #ececec; }
+.grp { height: 17px; line-height: 17px; padding: 0 6px; font-size: 11px; color: #2d4a55; cursor: pointer;
+       background: #c7c7c7; background: linear-gradient(#d4d4d4, #bebebe); border-bottom: 1px solid #aaa; }
+.buddy { padding: 4px 6px 4px 12px; font: bold 13px/1.3 Arial, sans-serif; color: #111; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.buddy:hover { background: #dfe4ec; }
+.buddy.sel { background: #d2dae8; }
+.buddy.off { color: #333; }
+.buddy .st { color: #777; font-size: 11px; font-weight: normal; }
+.buddy .new { color: #fff; background: #e56a00; border-radius: 8px; padding: 0 5px; margin-left: 4px; font-size: 10px; font-weight: normal; }
+#sidebtns { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 24px; }
+#sidebtns button { float: left; margin-right: 6px; padding: 3px 12px; cursor: pointer; border: 1px solid #a2a2a2; border-radius: 3px;
+                   background: #e2e2e2; background: linear-gradient(#f7f7f7, #d6d6d6); }
+#sidebtns button:hover { background: #fff; }
 
-  function init() {
-    lang = param("lang") || store("ymweb_lang") || ((navigator.language || navigator.userLanguage || "ja").indexOf("ja") === 0 ? "ja" : "en");
-    if (lang !== "ja" && lang !== "en") lang = "ja";
-    apply();
-    $("go").onclick = function (e) { submit(); return stop(e); };
-    $("lpbox").onsubmit = function () { submit(); return false; };
-    $("lpsignup").onclick = function (e) { note(T("i_signup"), false); return stop(e); };
-    $("cant").onclick = function (e) { note(T("i_cant"), false); return stop(e); };
-    $("lphelp").onclick = $("lphelp2").onclick = function (e) { note(T("i_help"), false); return stop(e); };
-    $("langja").onclick = function (e) { setLang("ja"); return stop(e); };
-    $("langen").onclick = function (e) { setLang("en"); return stop(e); };
-    if (param("signup") === "1") note(T("i_signup"), false);
-    var pre = param("id");
-    if (pre) $("uid").value = pre;
-    else xhr("GET", "/web/api/config", null, function (st, j) { if (j && j.defaultId && !$("uid").value) $("uid").value = j.defaultId; });
-    setTimeout(function () { try { ($("uid").value ? $("pw") : $("uid")).focus(); } catch (e) {} }, 100);
-  }
-  init();
-})();
+/* ---- 右: タブ + チャット ---- */
+#tabs { position: absolute; left: 0; right: 0; top: 0; height: 28px; margin: 0; padding: 0; list-style: none; background: #d8d8d8;
+        border-bottom: 1px solid #aaa; overflow: hidden; }
+#tabs li { float: left; height: 27px; margin-right: 1px; padding: 0 8px 0 8px; line-height: 27px; cursor: pointer; white-space: nowrap;
+           background: #cfcfcf; background: linear-gradient(#dedede, #c8c8c8); border-right: 1px solid #b3b3b3; color: #444; max-width: 180px; overflow: hidden; }
+#tabs li img { width: 18px; height: 18px; vertical-align: -5px; margin-right: 6px; border: 0; }
+#tabs li.act { background: #ececec; color: #000; height: 28px; }
+#tabs li.unread { background: #ffe6a0; }
+#tabs li .x { margin-left: 8px; color: #888; text-decoration: none; font-size: 14px; }
+#tabs li .x:hover { color: #c00; }
+#chatarea { position: absolute; left: 0; right: 0; top: 29px; bottom: 0; }
+#empty { padding: 70px 20px; text-align: center; color: #888; }
+
+.chat { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: none; }
+.chat.act { display: block; }
+.chhd { position: absolute; left: 0; right: 0; top: 0; height: 30px; line-height: 30px; padding: 0 10px; font-size: 12px;
+        background: #dfe6ee; border-bottom: 1px solid #c3ccd6; }
+.chhd b { margin-left: 2px; font-weight: normal; color: #333; }
+.chhd .stt { color: #444; }
+.chhd .hist { position: absolute; right: 12px; top: 0; font-size: 11px; }
+.log { position: absolute; left: 0; right: 0; top: 31px; bottom: 116px; overflow: auto; padding: 8px 8px 2px; background: #ececec; }
+.sys { text-align: center; color: #888; font-size: 11px; margin: 6px 0; }
+
+/* 吹き出し: 相手=青 / 自分=白。アバターは右 */
+.msg { position: relative; margin: 0 0 7px; min-height: 40px; padding-right: 50px; }
+.msg img { position: absolute; right: 4px; top: 2px; width: 36px; height: 36px; background: #b4b4b4; border: 1px solid #c9c9c9; }
+.bub { position: relative; border: 1px solid #c9c9c9; border-radius: 6px; background: #f6f6f6; padding: 4px 9px 6px; word-wrap: break-word; word-break: break-all; }
+.msg.them .bub { background: #d9e5f2; border-color: #b4c6da; }
+.bub .who { font-size: 11px; color: #777; line-height: 1.3; }
+.msg.them .bub .who { color: #3c6fb5; }
+.bub .txt { font-size: 13px; line-height: 1.5; color: #111; }
+.bub .time { position: absolute; right: 7px; top: 4px; font-size: 10px; color: #aaa; }
+.bub:after { content: ""; position: absolute; right: -6px; top: 12px; border: 6px solid transparent; border-left-color: #c9c9c9; border-right-width: 0; }
+.msg.them .bub:after { border-left-color: #b4c6da; }
+
+/* 入力欄 */
+.tool { position: absolute; left: 0; right: 0; bottom: 82px; height: 32px; padding: 3px 8px; background: #e2e2e2; border-top: 1px solid #c9c9c9; }
+.tool button, .tool select { float: left; margin-right: 6px; height: 24px; margin-top: 1px; }
+.tool button { min-width: 26px; border: 1px solid #a2a2a2; border-radius: 3px; background: #f5f5f5; cursor: pointer; padding: 0 6px; }
+.tool button.on { background: #cdd8ea; }
+.tool .col { float: left; width: 18px; height: 18px; margin: 4px 6px 0 0; border: 1px solid #555; background: #1c2b3a; }
+.inp { position: absolute; left: 0; right: 0; bottom: 0; height: 82px; background: #e2e2e2; }
+.inp textarea { position: absolute; left: 8px; right: 92px; top: 2px; bottom: 8px; width: 98%; width: auto; padding: 4px; border: 1px solid #a8a8a8; resize: none; font-size: 14px; background: #fff; }
+.inp .send { position: absolute; right: 8px; top: 2px; width: 74px; height: 32px; cursor: pointer; border: 1px solid #8f8f8f; border-radius: 3px;
+             background: #e2e2e2; background: linear-gradient(#fafafa, #d3d3d3); font-size: 13px; }
+.inp .send:hover { background: #fff; }
+
+/* ポップアップ類 */
+#menu, #emopop { position: absolute; z-index: 20; background: #fff; border: 1px solid #888; padding: 3px 0; -webkit-box-shadow: 2px 2px 6px rgba(0,0,0,.3); box-shadow: 2px 2px 6px rgba(0,0,0,.3); }
+#menu div { padding: 4px 18px 4px 10px; cursor: pointer; white-space: nowrap; }
+#menu div:hover { background: #dbe7fa; }
+#emopop { padding: 6px; width: 190px; }
+#emopop span { display: inline-block; width: 28px; height: 26px; line-height: 26px; text-align: center; font-size: 17px; cursor: pointer; }
+#emopop span:hover { background: #dbe7fa; }
+#modalbg { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 30; background: rgba(40,35,80,.4); }
+#modal { position: absolute; left: 50%; top: 80px; width: 460px; margin-left: -230px; background: #ececec; border: 1px solid #66638f; border-radius: 4px; max-width: 96%; }
+#modalhd { background: #7a77a6; color: #fff; padding: 6px 10px; font-weight: bold; border-radius: 3px 3px 0 0; }
+#modalx { float: right; color: #fff; text-decoration: none; font-size: 16px; line-height: 14px; }
+#modalbody { padding: 12px; max-height: 340px; overflow: auto; font-size: 12px; line-height: 1.6; }
+#modalbody pre { margin: 6px 0 0; white-space: pre-wrap; font: 12px/1.5 inherit; border-top: 1px solid #ccc; padding-top: 6px; }
+
+/* ================= 角丸 + 光沢 =================
+   上のスタイルを上書きします。グラデーションの「上半分だけ明るい」形が、ガラスのような光沢になります。 */
+body { background: #9390bd;
+       background: -webkit-gradient(radial, 30% -10%, 0, 30% -10%, 560, from(rgba(255,255,255,.34)), to(rgba(255,255,255,0))),
+                   -webkit-gradient(linear, 0 0, 0 100%, from(#7a77a6), to(#aaa7d2));
+       background: radial-gradient(ellipse 70% 55% at 30% -8%, rgba(255,255,255,.34), rgba(255,255,255,0) 70%),
+                   linear-gradient(#7a77a6, #aaa7d2); }
+.panel { border-radius: 12px; overflow: hidden;
+         -webkit-box-shadow: 0 0 0 4px rgba(255,255,255,.28), 0 4px 12px rgba(40,30,90,.35);
+         box-shadow: 0 0 0 4px rgba(255,255,255,.28), 0 4px 12px rgba(40,30,90,.35);
+         background: #ececec; background: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,0) 80px), #ececec; }
+#meimg { border-radius: 9px; border: 1px solid #a9a9a9; }
+#mystwrap { border-radius: 6px; border-color: #a9a9a9;
+            background: #f1f1f1; background: linear-gradient(#ffffff 0%, #f1f1f1 50%, #e3e3e3 51%, #efefef 100%); }
+#search { border-radius: 6px; border-color: #bdbdbd; background: rgba(255,255,255,.35); box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
+#searchhint { left: 13px; }
+#buddies { border-radius: 8px; border-color: #c3c3c3; background: #f3f3f3; }
+.grp { height: 18px; line-height: 18px; margin: 3px 3px 1px; border: 1px solid #a6a6a6; border-radius: 5px;
+       background: #cfcfcf; background: linear-gradient(#f1f1f1 0%, #dcdcdc 49%, #c3c3c3 50%, #d3d3d3 100%); }
+.buddy { margin: 0 3px; border-radius: 5px; }
+.buddy.sel { background: #cfdcef; background: linear-gradient(#e2ecf9, #c7d7ee); }
+#sidebtns button { border-radius: 13px; padding: 3px 14px; border-color: #9d9d9d;
+                   background: #e0e0e0; background: linear-gradient(#ffffff 0%, #eeeeee 49%, #d4d4d4 50%, #e6e6e6 100%); }
+#sidebtns button:active, .tool button:active, .inp .send:active, #card button:active { background: #d0d0d0; }
+
+#tabs { height: 29px; padding: 3px 4px 0; box-sizing: border-box; -moz-box-sizing: border-box;
+        background: #c9c9c9; background: linear-gradient(#e9e9e9, #c4c4c4); }
+#tabs li { height: 25px; line-height: 25px; margin: 0 2px 0 0; border: 1px solid #a9a9a9; border-bottom: 0; border-radius: 8px 8px 0 0;
+           background: #cfcfcf; background: linear-gradient(#f4f4f4 0%, #dcdcdc 49%, #c9c9c9 50%, #d6d6d6 100%); }
+#tabs li img { border-radius: 4px; }
+#tabs li.act { height: 26px; background: #f2f2f2; background: linear-gradient(#ffffff 0%, #f6f6f6 50%, #ececec 100%); }
+#tabs li.unread { background: #ffe39a; background: linear-gradient(#fff3cf 0%, #ffe39a 49%, #ffd36a 50%, #ffe08c 100%); }
+#chatarea { top: 29px; }
+.chhd { background: #d9e3ee; background: linear-gradient(#f2f6fa 0%, #e4ecf4 49%, #dae4ee 50%, #e0e8f0 100%); }
+.log { background: #f0f0f0; }
+
+.msg img { border-radius: 8px; }
+.bub { border-radius: 11px; background: #f2f2f2; background: linear-gradient(#ffffff 0%, #f8f8f8 49%, #f1f1f1 50%, #f6f6f6 100%); }
+.msg.them .bub { background: #d4e3f4; background: linear-gradient(#ebf3fc 0%, #dfeaf7 49%, #d4e3f4 50%, #dae8f7 100%); }
+.tool { background: #e0e0e0; background: linear-gradient(#efefef, #dcdcdc); }
+.tool button, .tool select { border-radius: 5px; }
+.tool button { background: #e6e6e6; background: linear-gradient(#ffffff 0%, #f0f0f0 49%, #d8d8d8 50%, #e8e8e8 100%); }
+.tool .col { border-radius: 4px; }
+.inp { background: #dcdcdc; }
+.inp textarea { border-radius: 7px; box-shadow: inset 0 1px 3px rgba(0,0,0,.18); }
+.inp .send { border-radius: 16px; border-color: #8a8a8a;
+             background: #dcdcdc; background: linear-gradient(#ffffff 0%, #f0f0f0 49%, #d2d2d2 50%, #e4e4e4 100%); }
+#menu, #emopop { border-radius: 6px; }
+#modal { border-radius: 10px; overflow: hidden; }
+#modalhd { border-radius: 0; background: #7a77a6; background: linear-gradient(#9693c0, #6f6c9c); }
+
+/* サインイン画面(最初のページ)のカード */
+#card { border-radius: 12px; background: #e4e6df; background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,0) 70px), #e4e6df; }
+#cardav img { border-radius: 9px; }
+#card button { border-radius: 14px; background: #d3e08b; background: linear-gradient(#f3f8cf 0%, #dfeb9c 49%, #c8d96f 50%, #d9e68c 100%); }
+#card button.grey { background: #d3d3d3; background: linear-gradient(#fdfdfd 0%, #ececec 49%, #cfcfcf 50%, #e1e1e1 100%); }
+
+/* ================= サインイン用の別ウィンドウ (login.html) ================= */
+body.lp { background: #fff; overflow: auto; color: #222; }
+#lpwrap { max-width: 520px; margin: 0 auto; padding: 0 14px 16px; }
+#lptop { height: 34px; line-height: 34px; border-bottom: 1px solid #e3e3e3; margin-bottom: 14px; }
+#lpbrand { font: bold 20px Arial, sans-serif; color: #5f5a94; letter-spacing: 1px; }
+#lptoplinks { float: right; font-size: 11px; }
+#lpcols { overflow: hidden; }
+#lpleft { float: left; width: 214px; }
+#lpart { margin-bottom: 14px; }
+#lpbubble { width: 196px; height: 106px; border-radius: 10px; background: #7b78ae; position: relative;
+            background: linear-gradient(#9390c4 0%, #7b78ae 50%, #6f6ca3 51%, #7b78ae 100%); }
+#lpbubble img { position: absolute; left: 62px; top: 17px; border-radius: 10px; }
+#lpleft h1 { font: bold 15px/1.35 Arial, "Hiragino Kaku Gothic Pro", Meiryo, sans-serif; margin: 0 0 12px; }
+#lpleft p { margin: 0 0 12px; font-size: 11px; line-height: 1.5; color: #333; }
+#lpbox { float: right; width: 262px; box-sizing: border-box; -moz-box-sizing: border-box; padding: 12px 14px 14px;
+         border: 1px solid #b9b9b9; border-radius: 8px; background: #f7f7f7; }
+#lpbox h2 { margin: 0 0 8px; font-size: 13px; }
+#lpbox label { display: block; margin-top: 10px; font-size: 11px; color: #333; }
+#lpbox label.kl { display: inline; margin: 0; font-weight: bold; font-size: 12px; }
+#lpbox input[type=text], #lpbox input[type=password] { width: 100%; box-sizing: border-box; -moz-box-sizing: border-box; margin-top: 2px;
+         padding: 4px 5px; border: 1px solid #9aa5b5; border-radius: 3px; background: #fff; font-size: 13px; }
+#lpbox input:focus { border-color: #5b8bd6; outline: 0; box-shadow: 0 0 3px #7ea6e8; }
+#lpbox .eg { font-size: 10px; color: #777; margin-top: 2px; }
+#lpbox .keep { margin-top: 14px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 12px; }
+#lpbox .keep .sub { margin: 2px 0 0 20px; font-size: 10px; color: #666; line-height: 1.4; }
+#lpbox .go { margin: 12px 0 8px; text-align: right; }
+#go { padding: 3px 16px; font-size: 12px; font-weight: bold; cursor: pointer; border: 1px solid #7d7d7d; border-radius: 14px;
+      background: #ddd; background: linear-gradient(#ffffff 0%, #f0f0f0 49%, #d5d5d5 50%, #e5e5e5 100%); }
+#go:hover { background: #fff; } #go:disabled { opacity: .6; cursor: default; }
+#lpbox .cant { font-size: 11px; padding-bottom: 10px; border-bottom: 1px solid #ddd; }
+#lpbox .newid { margin-top: 10px; font-size: 11px; line-height: 1.6; }
+#lpbox .newid a { float: right; font-weight: bold; font-size: 13px; margin-top: -6px; }
+#lperr { margin: 0 0 6px; color: #c00; font-size: 11px; min-height: 0; }
+#lpnote { margin: 10px 0 0; padding: 6px 8px; font-size: 11px; line-height: 1.5; color: #444; background: #fff9d8; border: 1px solid #ecdf95; border-radius: 5px; }
+#lpnote:empty { display: none; }
+#lpfoot { clear: both; margin-top: 18px; padding-top: 10px; border-top: 1px solid #e3e3e3; text-align: center; font-size: 10px; color: #777; line-height: 1.6; }
+@media (max-width: 520px) { #lpleft, #lpbox { float: none; width: auto; } #lpleft { margin-bottom: 14px; } #lpbubble { width: auto; } }

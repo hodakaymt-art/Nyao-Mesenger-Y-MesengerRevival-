@@ -1,36 +1,34 @@
-# Nyao! Messenger for the Web — fan revival
+Nyao! メッセンジャー ウェブ版 revival
+=====================================================
+サーバー(ymrevival_server.py)に、ブラウザ版のチャット画面を追加しました。
+携帯アプリ(iOS/Android)とは同じサーバー・同じ友だち一覧で、相互にメッセージを送れます。
 
-2010年頃のウェブ版メッセンジャー(BETA)風のブラウザ版メッセンジャー「Nyao!」と、
-それをつなぐ自宅サーバー(Y! Messenger Mobile の revival サーバー)です。
-iOS / Android の旧アプリとブラウザの間で、メッセージを送り合えます。
+使い方
+1. サーバーを起動:  python ymrevival_server.py          (ポート80)
+2. ブラウザで開く:   http://<PCのIP>/                    (PC自身なら http://localhost/)
+   webmessenger.yahoo.co.jp で開きたいときは、そのPCの hosts に
+       <PCのIP>  webmessenger.yahoo.co.jp
+   を書く。
+3. 画面右のカードの「サインイン」を押すと、別ウィンドウでID・パスワードの入力画面が開きます。
+   初回は、入力したIDとパスワードでそのIDが作られます(IDの既定値は nyao_taro)。
+   「サインインを維持する」にチェックしておくと、次回からはサインイン画面を出さずに自動で入ります
+   (サインアウトすると、また画面が出ます)。
+   「ログインを隠してサインイン」だと、他の人にはオフラインに見えます。言語は English / 日本語 で切り替え。
 
-> **非公式のファンによる復活プロジェクトです。Yahoo! Inc.(Yahoo Japan)とは一切関係ありません。**
-> 画像・ロゴ・公式のコードは含みません。LAN内で自分のサーバーにつなぐためのものです。
+サインインについて
+- ブラウザ用のID(初回サインインで自動作成)だけに使えます。携帯アプリで作ったID(携帯アプリ側で作ったID)では
+  ブラウザからサインインできません(なりすまし防止)。
+- パスワードは、このサーバーの中だけで使われます。HTTP平文なので、実在のサービスと同じパスワードは使わないでください。
+- パスワードを忘れたら、ym_data.json からそのIDの項目を削除すると作り直せます。
+- IDの既定値は --web-user で変えられます。URLに ?id=別のID を付けても入力欄に入ります(別ウィンドウ側)。
+- LAN内だけで使ってください。
 
-*An unofficial fan revival of the web messenger and a home server for the old mobile clients. Not affiliated with Yahoo! Inc.*
+ファイル
+- web/index.html, web/login.html, web/ym.css, web/ym.js, web/login.js   ブラウザ版の画面(古いブラウザでも動くよう ES5 / 絶対配置)
+- ブラウザ版のAPIは /web/api/ (config, login, resume, poll, contacts, send, presence, logout)
 
-## 使い方
-```
-python ymrevival_server.py            # ポート80。--port で変更可
-```
-ブラウザで `http://<PCのIP>/` を開き、**サインイン**を押すと別ウィンドウが開きます。ID(既定 `nyao_taro`)とパスワードを入力してください。初回は、そのIDとパスワードでIDが作られます。
-「サインインを維持する」にチェックすると、次回から自動で入ります。
-- 「ログインを隠してサインイン」: 他の人にはオフラインに見えます(Invisible)
-- 言語は画面下の English / 日本語 で切り替え(`?lang=en` でも可)
-- IDの既定値を変える: `--web-user nyao_jiro`
-
-携帯アプリ側の手順は `ANDROID_README.txt`、ブラウザ版の詳細は `WEB_README.txt` を見てください。
-
-## ファイル
-| | |
-|---|---|
-| `ymrevival_server.py` | サーバー本体(Python 3.6+、標準ライブラリのみ) |
-| `web/` | ブラウザ版(HTML / CSS / JS。ES5 なので古いブラウザでも動く) |
-| `config.properties` | Android アプリの接続先設定 |
-
-## 公開するとき
-`ym_data.json`(アカウントのハッシュと署名鍵)と `ym_server.log`(LANのIPが入る)は `.gitignore` に入れてあります。
-Android 用のAPKはこのリポジトリに含めていません(元の配布条件を確認のうえ、別途用意してください)。
-
-## 注意
-HTTP 平文なので、LAN内だけで使ってください。パスワードは実在のサービスと同じものを使わないでください。インターネットには公開しないこと。
+できること / まだのこと
+- できる: 友だち一覧(オンライン表示)、タブ付きチャット、着信の未読表示・着信音、状態変更、顔文字、
+  URLのリンク化、会話履歴(このブラウザにだけ保存)、オフラインの相手へのメッセージ(相手がログインしたとき届く)
+- 書式(フォント・サイズ・太字・色)は入力欄の見た目だけで、送信されません(古い携帯アプリで文字化けするため)
+- 友だちの追加・グループ・ファイル転送・アバター変更・「新規登録」(IDは初回サインインで自動作成)は未対応
